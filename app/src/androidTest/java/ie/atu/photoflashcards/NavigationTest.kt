@@ -74,7 +74,7 @@ class NavigationTest {
 
     @Test
     fun deckIdIsPassedToDeckDetail() {
-        composeRule.onNodeWithText("Navigation test deck · Spanish").performClick()
+        clickText("Navigation test deck · Spanish")
         // Deck detail loaded the deck by its id: it shows the deck's one card and its Study button
         composeRule.onNodeWithText("la taza").assertIsDisplayed()
         composeRule.onNodeWithText("Study 1 due card").assertIsDisplayed()
@@ -82,14 +82,30 @@ class NavigationTest {
 
     @Test
     fun backFromResults_goesToDeck_notStudy() {
-        composeRule.onNodeWithText("Navigation test deck · Spanish").performClick()
+        clickText("Navigation test deck · Spanish")
         composeRule.onNodeWithText("Study 1 due card").performClick()
-        composeRule.onNodeWithText("Finish session").performClick()
-        composeRule.onNodeWithText("Session complete").assertIsDisplayed()
 
-        // The phone's Back button: Study was removed from the back stack, so we land on the deck
+        // Study the one card: reveal it and answer "Knew it"
+        waitForText("Reveal answer")
+        composeRule.onNodeWithText("Reveal answer").performClick()
+        composeRule.onNodeWithText("Knew it").performClick()
+        waitForText("Session complete")
+        composeRule.onNodeWithText("Box 1 → 2 · in 2 days").assertIsDisplayed()
+
+        // The phone's Back button: Study was removed from the back stack, so we land on the deck.
+        // The card moved to box 2, so nothing is due any more.
         pressBack()
-        composeRule.onNodeWithText("Study 1 due card").assertIsDisplayed()
+        waitForText("No cards due today")
+    }
+
+    // Waits until the text is on screen, then clicks it. Searches the unmerged semantics tree, where each
+    // text has its own node: clickable cards and buttons merge their texts into one node, and while a
+    // screen is still settling the test could not always find the text in the merged tree.
+    private fun clickText(text: String) {
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(text, useUnmergedTree = true).performClick()
     }
 
     // Waits until some text is on screen. Needed because saving and loading use the database
@@ -102,11 +118,10 @@ class NavigationTest {
     // add a card on the form, see it in the deck, then delete it again
     @Test
     fun addCard_thenDeleteIt_throughTheUi() {
-        composeRule.onNodeWithText("Navigation test deck · Spanish").performClick()
+        clickText("Navigation test deck · Spanish")
 
         // Create
-        // The button's text sits inside the button in the unmerged semantics tree, so search there
-        composeRule.onNodeWithText("Add card", useUnmergedTree = true).performClick()
+        clickText("Add card")
         waitForText("Spanish word *")
         composeRule.onNodeWithText("Spanish word *").performTextInput("la mesa")
         composeRule.onNodeWithText("Meaning *").performTextInput("table")

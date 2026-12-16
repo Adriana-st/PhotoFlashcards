@@ -9,6 +9,8 @@ import ie.atu.photoflashcards.FlashcardsApplication
 import ie.atu.photoflashcards.ui.screens.AddEditCardViewModel
 import ie.atu.photoflashcards.ui.screens.DeckDetailViewModel
 import ie.atu.photoflashcards.ui.screens.HomeViewModel
+import ie.atu.photoflashcards.ui.screens.ResultsViewModel
+import ie.atu.photoflashcards.ui.screens.StudyViewModel
 
 /**
  * Creates every ViewModel in the app and gives each one the repository it needs.
@@ -32,6 +34,16 @@ object AppViewModelProvider {
                 createSavedStateHandle(),
                 flashcardsApplication().container.flashcardsRepository,
             )
+        }
+        initializer {
+            StudyViewModel(
+                createSavedStateHandle(),
+                flashcardsApplication().container.flashcardsRepository,
+                flashcardsApplication().container.studySessionStore,
+            )
+        }
+        initializer {
+            ResultsViewModel(flashcardsApplication().container.studySessionStore)
         }
     }
 }

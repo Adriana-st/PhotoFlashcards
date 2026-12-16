@@ -21,6 +21,6 @@ data class DeckWithStats(
 
     companion object {
         // A card counts as learned once it reaches the last Leitner box
-        const val LEARNED_BOX = 5
+        const val LEARNED_BOX = Leitner.LAST_BOX
     }
 }

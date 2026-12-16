@@ -77,7 +77,6 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         composable(route = Screen.Study.route, arguments = listOf(deckIdArgument)) { backStackEntry ->
             val deckId = backStackEntry.arguments?.getLong(Screen.ARG_DECK_ID) ?: 0L
             StudyScreen(
-                deckId = deckId,
                 onBack = { navController.popBackStack() },
                 onFinished = {
                     // Replace Study with Results, so Back from Results goes to the deck, not the finished session
@@ -88,11 +87,12 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             )
         }
 
-        composable(route = Screen.Results.route, arguments = listOf(deckIdArgument)) { backStackEntry ->
-            val deckId = backStackEntry.arguments?.getLong(Screen.ARG_DECK_ID) ?: 0L
+        composable(route = Screen.Results.route, arguments = listOf(deckIdArgument)) {
             ResultsScreen(
-                deckId = deckId,
-                onDone = { navController.popBackStack() }
+                // Close: back to the deck (Study was already removed from the back stack)
+                onClose = { navController.popBackStack() },
+                // Back to decks: straight to Home, removing the deck screen too
+                onBackToDecks = { navController.popBackStack(Screen.Home.route, inclusive = false) },
             )
         }
 
