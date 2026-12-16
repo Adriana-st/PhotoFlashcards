@@ -1,0 +1,25 @@
+package ie.atu.photoflashcards.ui
+
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import ie.atu.photoflashcards.FlashcardsApplication
+import ie.atu.photoflashcards.ui.screens.HomeViewModel
+
+/**
+ * Creates every ViewModel in the app and gives each one the repository it needs.
+ * Screens ask for a ViewModel with viewModel(factory = AppViewModelProvider.Factory).
+ */
+object AppViewModelProvider {
+    val Factory = viewModelFactory {
+        // One initializer per ViewModel.
+        initializer {
+            HomeViewModel(flashcardsApplication().container.flashcardsRepository)
+        }
+    }
+}
+
+// Gets the running FlashcardsApplication, which holds the app container with the repository
+fun CreationExtras.flashcardsApplication(): FlashcardsApplication =
+    (this[AndroidViewModelFactory.APPLICATION_KEY] as FlashcardsApplication)
