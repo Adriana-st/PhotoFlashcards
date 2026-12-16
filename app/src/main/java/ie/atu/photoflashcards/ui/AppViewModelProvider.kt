@@ -48,6 +48,8 @@ object AppViewModelProvider {
                 createSavedStateHandle(),
                 flashcardsApplication().container.flashcardsRepository,
                 flashcardsApplication().container.studySessionStore,
+                flashcardsApplication().container.settingsRepository,
+                flashcardsApplication().container.sensorAvailability,
             )
         }
         initializer {

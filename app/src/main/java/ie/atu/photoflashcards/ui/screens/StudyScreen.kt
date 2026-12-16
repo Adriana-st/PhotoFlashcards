@@ -20,12 +20,15 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -38,6 +41,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ie.atu.photoflashcards.R
 import ie.atu.photoflashcards.data.Card
 import ie.atu.photoflashcards.data.Deck
+import ie.atu.photoflashcards.sensors.StudySensorEffect
 import ie.atu.photoflashcards.ui.AppViewModelProvider
 import ie.atu.photoflashcards.ui.components.CardPhoto
 import ie.atu.photoflashcards.ui.theme.PhotoFlashcardsTheme
@@ -61,6 +65,14 @@ fun StudyScreen(
     LaunchedEffect(uiState.isFinished) {
         if (uiState.isFinished) onFinished()
     }
+
+    // Wave over the phone to reveal, shake to shuffle (only registered when switched on)
+    StudySensorEffect(
+        waveEnabled = uiState.waveToReveal,
+        shakeEnabled = uiState.shakeToShuffle,
+        onWave = viewModel::onWave,
+        onShake = viewModel::onShake,
+    )
 
     StudyContent(
         uiState = uiState,
@@ -86,8 +98,16 @@ fun StudyContent(
 ) {
     val deck = uiState.deck
     val card = uiState.currentCard
+
+    // A short message after each shuffle, so a shake gives visible feedback
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(uiState.shuffleCount) {
+        if (uiState.shuffleCount > 0) snackbarHostState.showSnackbar("Cards shuffled")
+    }
+
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -212,20 +232,39 @@ private fun StudyButtons(
     onShuffleClick: () -> Unit,
     onAnswer: (knewIt: Boolean) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (uiState.isAnswerShown) {
-            OutlinedButton(onClick = { onAnswer(false) }, modifier = Modifier.weight(1f)) { Text("Didn't know") }
-            Button(onClick = { onAnswer(true) }, modifier = Modifier.weight(1f)) { Text("Knew it") }
-        } else {
-            // Shuffling only makes sense when at least two cards are left
-            val cardsLeft = uiState.cards.size - uiState.currentIndex
-            OutlinedButton(onClick = onShuffleClick, enabled = cardsLeft > 1) { Text("Shuffle") }
-            Button(onClick = onRevealClick, modifier = Modifier.weight(1f)) { Text("Reveal answer") }
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!uiState.isAnswerShown) SensorHint(uiState)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (uiState.isAnswerShown) {
+                OutlinedButton(onClick = { onAnswer(false) }, modifier = Modifier.weight(1f)) { Text("Didn't know") }
+                Button(onClick = { onAnswer(true) }, modifier = Modifier.weight(1f)) { Text("Knew it") }
+            } else {
+                // Shuffling only makes sense when at least two cards are left
+                OutlinedButton(onClick = onShuffleClick, enabled = uiState.cardsLeft > 1) { Text("Shuffle") }
+                Button(onClick = onRevealClick, modifier = Modifier.weight(1f)) { Text("Reveal answer") }
+            }
         }
     }
+}
+
+// Tells the user about the sensor shortcuts that are switched on, e.g. "Wave over the phone to reveal · Shake to shuffle"
+@Composable
+private fun SensorHint(uiState: StudyUiState) {
+    val hints = listOfNotNull(
+        "Wave over the phone to reveal".takeIf { uiState.waveToReveal },
+        "Shake to shuffle".takeIf { uiState.shakeToShuffle && uiState.cardsLeft > 1 },
+    )
+    if (hints.isEmpty()) return
+    Text(
+        text = hints.joinToString(" · "),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 // Shown when the deck has no cards due
@@ -255,6 +294,8 @@ private val previewState = StudyUiState(
         Card(id = 2, deckId = 1, word = "la taza", meaning = "cup"),
     ),
     isLoading = false,
+    waveToReveal = true,
+    shakeToShuffle = true,
 )
 
 @Preview(name = "Question", showBackground = true)

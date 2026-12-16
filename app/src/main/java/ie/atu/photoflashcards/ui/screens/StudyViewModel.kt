@@ -8,7 +8,9 @@ import ie.atu.photoflashcards.data.CardResult
 import ie.atu.photoflashcards.data.Deck
 import ie.atu.photoflashcards.data.FlashcardsRepository
 import ie.atu.photoflashcards.data.Leitner
+import ie.atu.photoflashcards.data.SettingsRepository
 import ie.atu.photoflashcards.data.StudySessionStore
+import ie.atu.photoflashcards.sensors.SensorAvailability
 import ie.atu.photoflashcards.ui.navigation.Screen
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,10 +31,19 @@ data class StudyUiState(
     val isLoading: Boolean = true,
     // true once the last card has been answered and saved: the screen then opens Results
     val isFinished: Boolean = false,
+    // Sensor features: on only when the setting is on and the phone has the sensor
+    val waveToReveal: Boolean = false,
+    val shakeToShuffle: Boolean = false,
+    // Goes up by one on every shuffle, so the screen can show a "Cards shuffled" message each time
+    val shuffleCount: Int = 0,
 ) {
     // The card on screen; null when there are none left
     val currentCard: Card?
         get() = cards.getOrNull(currentIndex)
+
+    // How many cards haven't been answered yet (the one on screen included)
+    val cardsLeft: Int
+        get() = cards.size - currentIndex
 
     // How far through the session we are, from 0.0 to 1.0, for the progress bar
     val progress: Float
@@ -48,6 +59,8 @@ class StudyViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: FlashcardsRepository,
     private val sessionStore: StudySessionStore,
+    settingsRepository: SettingsRepository,
+    sensorAvailability: SensorAvailability,
 ) : ViewModel() {
 
     private val deckId: Long = checkNotNull(savedStateHandle[Screen.ARG_DECK_ID])
@@ -67,6 +80,17 @@ class StudyViewModel(
             val dueCards = repository.getDueCards(deckId, today)
             _uiState.update { it.copy(deck = deck, cards = dueCards, isLoading = false) }
         }
+        // Keeps the sensor switches in step with Settings
+        viewModelScope.launch {
+            settingsRepository.settings.collect { settings ->
+                _uiState.update {
+                    it.copy(
+                        waveToReveal = settings.waveToReveal && sensorAvailability.hasProximity,
+                        shakeToShuffle = settings.shakeToShuffle && sensorAvailability.hasAccelerometer,
+                    )
+                }
+            }
+        }
     }
 
     fun revealAnswer() {
@@ -78,8 +102,21 @@ class StudyViewModel(
         _uiState.update { state ->
             val answered = state.cards.take(state.currentIndex)
             val notAnswered = state.cards.drop(state.currentIndex).shuffled()
-            state.copy(cards = answered + notAnswered, isAnswerShown = false)
+            state.copy(cards = answered + notAnswered, isAnswerShown = false, shuffleCount = state.shuffleCount + 1)
         }
+    }
+
+    // A hand waved over the phone: reveal the answer, if a question is showing
+    fun onWave() {
+        val state = _uiState.value
+        if (state.currentCard != null && !state.isAnswerShown) revealAnswer()
+    }
+
+    // The phone was shaken: shuffle, but not while an answer is showing (that would hide it)
+    // and only when there are at least two cards left to mix
+    fun onShake() {
+        val state = _uiState.value
+        if (state.currentCard != null && !state.isAnswerShown && state.cardsLeft > 1) shuffle()
     }
 
     // Records the answer for the card on screen, saves its new box and moves on to the next card

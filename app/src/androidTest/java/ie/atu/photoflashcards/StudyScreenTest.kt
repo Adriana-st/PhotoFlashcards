@@ -60,6 +60,31 @@ class StudyScreenTest {
     }
 
     @Test
+    fun sensorHint_showsTheShortcutsThatAreOn() {
+        val second = card.copy(id = 2, word = "la taza", meaning = "cup")
+        showStudy(
+            StudyUiState(
+                deck = kitchen, cards = listOf(card, second), isLoading = false,
+                waveToReveal = true, shakeToShuffle = true,
+            ),
+        )
+        composeRule.onNodeWithText("Wave over the phone to reveal · Shake to shuffle").assertIsDisplayed()
+    }
+
+    @Test
+    fun sensorHint_isHidden_whenSensorsAreOff() {
+        showStudy(StudyUiState(deck = kitchen, cards = listOf(card), isLoading = false))
+        composeRule.onNodeWithText("Wave over the phone to reveal").assertDoesNotExist()
+    }
+
+    @Test
+    fun afterAShuffle_showsCardsShuffledMessage() {
+        val second = card.copy(id = 2, word = "la taza", meaning = "cup")
+        showStudy(StudyUiState(deck = kitchen, cards = listOf(card, second), isLoading = false, shuffleCount = 1))
+        composeRule.onNodeWithText("Cards shuffled").assertIsDisplayed()
+    }
+
+    @Test
     fun noCardsDue_showsNothingToStudy() {
         showStudy(StudyUiState(deck = kitchen, cards = listOf(), isLoading = false))
         composeRule.onNodeWithText("Nothing to study right now").assertIsDisplayed()
