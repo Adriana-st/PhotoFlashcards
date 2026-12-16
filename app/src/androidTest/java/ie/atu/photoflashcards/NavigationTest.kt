@@ -2,9 +2,12 @@ package ie.atu.photoflashcards
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -87,5 +90,42 @@ class NavigationTest {
         // The phone's Back button: Study was removed from the back stack, so we land on the deck
         pressBack()
         composeRule.onNodeWithText("Study 1 due card").assertIsDisplayed()
+    }
+
+    // Waits until some text is on screen. Needed because saving and loading use the database
+    // in the background, which the test doesn't wait for by itself.
+    private fun waitForText(text: String) {
+        composeRule.waitUntil(5_000) { composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    // Full CRUD path through the real screens and the real database:
+    // add a card on the form, see it in the deck, then delete it again
+    @Test
+    fun addCard_thenDeleteIt_throughTheUi() {
+        composeRule.onNodeWithText("Navigation test deck · Spanish").performClick()
+
+        // Create
+        // The button's text sits inside the button in the unmerged semantics tree, so search there
+        composeRule.onNodeWithText("Add card", useUnmergedTree = true).performClick()
+        waitForText("Spanish word *")
+        composeRule.onNodeWithText("Spanish word *").performTextInput("la mesa")
+        composeRule.onNodeWithText("Meaning *").performTextInput("table")
+        composeRule.onNodeWithText("Save").performClick()
+
+        // Back on the deck: the new card is listed and is due today
+        waitForText("Study 2 due cards")
+        composeRule.onNodeWithText("la mesa").assertIsDisplayed()
+
+        // Delete
+        composeRule.onNodeWithText("la mesa").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithContentDescription("Delete card").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithContentDescription("Delete card").performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+
+        // Back on the deck with only the original card
+        waitForText("Study 1 due card")
+        composeRule.onNodeWithText("la mesa").assertDoesNotExist()
     }
 }

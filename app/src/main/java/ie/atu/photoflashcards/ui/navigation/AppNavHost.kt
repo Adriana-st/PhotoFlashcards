@@ -61,12 +61,9 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 deckIdArgument,
                 navArgument(Screen.ARG_CARD_ID) { type = NavType.LongType }
             )
-        ) { backStackEntry ->
-            val deckId = backStackEntry.arguments?.getLong(Screen.ARG_DECK_ID) ?: 0L
-            val cardId = backStackEntry.arguments?.getLong(Screen.ARG_CARD_ID) ?: Screen.NEW_CARD
+        ) {
+            // The ViewModel reads deckId and cardId itself, from SavedStateHandle
             AddEditCardScreen(
-                deckId = deckId,
-                cardId = cardId,
                 onBack = { navController.popBackStack() },
                 onTakePhoto = { navController.navigate(Screen.Camera.route) },
                 onSaved = { navController.popBackStack() }
