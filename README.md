@@ -13,49 +13,66 @@ Each deck can be used for its own language, so you can learn several languages s
 side. It is built for people who have moved to a new country and need the
 words for the things around them, fast, with little time to study.
 
-**Status:** in development. Decks and cards work end to end (create, read, update,
-delete) and are saved on the phone; study mode, camera, sensors and reminders are next.
-
 ## Features
-Done:
-- Decks for any language: create a deck (name and language), rename it or delete it with its cards
-- Cards: add, edit and delete cards with a word, its meaning and an optional pronunciation
-- Home screen with today's due cards and every deck's card count, due count and progress
-- Deck screen with stats (cards, due today, learned) and the deck's cards with their Leitner box
-- Form validation: Save stays disabled until the word and meaning are filled in, with error messages
-- Everything is stored in a Room database and is still there after the app is closed and reopened
-- Material 3 light and dark theme; portrait and landscape layouts (two panes when the screen is wide)
-
-Planned:
-- Study mode with Leitner spaced repetition: cards you know come back less often
-- Optional photo on each card (CameraX); text cards for words without a picture
-- Wave over the proximity sensor to reveal the answer; shake the phone to shuffle
-- Daily reminder when cards are due (WorkManager)
-- Settings (theme, reminder) saved with DataStore
+- **Decks for any language:** create a deck (name and language), rename it or delete it with its cards and photos
+- **Cards:** add, edit and delete cards with a word, its meaning, an optional pronunciation and an optional photo
+- **Camera (CameraX):** take the card's photo in the app, check it ("Use this photo?") or retake it.
+  Camera permission is asked only when the camera is first opened, with an explanation first
+- **Study mode with Leitner spaced repetition:** five boxes, reviewed after 1, 2, 4, 7 and 14 days.
+  A card you knew moves up a box; a card you missed goes back to Box 1. A results screen shows where each card went
+- **Sensors:** wave a hand over the phone (proximity sensor) to reveal the answer; shake the phone
+  (accelerometer) to shuffle the cards that are left. Each can be switched off in Settings and is hidden
+  on phones without that sensor
+- **Daily reminder (WorkManager):** one notification a day at the chosen time, only when cards are due,
+  and not while the battery is low
+- **Settings (DataStore):** light, dark or system theme; reminder on/off and time; sensor switches;
+  reset study progress; show the introduction again
+- **Onboarding** on the first launch
+- **Room database:** everything is still there after the app is closed and reopened
+- **Material 3** light and dark theme; every screen works in portrait and landscape
+  (two panes when the screen is wide), and nothing is lost when the phone is rotated
 
 ## Build and run
 1. Open the project in Android Studio and let Gradle sync.
 2. Run on an emulator or phone with Android 8.0 (API 26) or newer.
+3. On the emulator, the sensors can be tried in Extended controls > Virtual sensors
+   (Proximity under Additional sensors).
 
 ## How the app is built
 - **Kotlin + Jetpack Compose**, Material 3
-- **Navigation Compose**: one `NavHost` with string routes; only ids are passed between screens
+- **Navigation Compose**: one `NavHost` with string routes; only ids are passed between screens.
+  The start screen (Onboarding or Home) is chosen at launch from a saved setting
 - **MVVM**: each screen has a ViewModel that exposes its state as a `StateFlow`; screens collect it
   with `collectAsStateWithLifecycle()`. Route arguments reach ViewModels through `SavedStateHandle`
 - **Room**: `Deck` and `Card` tables (a deck's cards are deleted with it), DAOs, and a repository
   interface that the ViewModels use. A small app container creates the database and repository once
+- **DataStore (Preferences)** for settings
+- **CameraX** (`LifecycleCameraController` + `PreviewView`); photos are saved in the app's private
+  storage and deleted with their card. **Coil** shows them
+- **Sensors**: the listeners are registered when the Study screen is visible and removed when it pauses
+- **WorkManager**: a unique periodic job that counts due cards and shows the notification
 
 ```
 ui/            screens, their ViewModels, shared components, navigation, theme
-data/          Room entities, DAOs, database, repository, app container
+data/          Room entities, DAOs, database, repositories, Leitner rules, app container
+sensors/       wave and shake detection, sensor availability
+reminders/     reminder worker, scheduling and notification
 ```
 
 ## Tests
-- **Unit tests** (`app/src/test`): ViewModels tested with a fake in-memory repository, and route tests.
+- **Unit tests** (`app/src/test`): ViewModels tested with fake repositories, the Leitner and reminder
+  rules, and the shake and wave detectors fed with sample sensor readings.
   Run with right-click on `test` > Run, or `gradlew testDebugUnitTest`
-- **Instrumented tests** (`app/src/androidTest`, need an emulator or phone): Room DAO tests on an
-  in-memory database, Compose UI tests for each screen, and navigation tests that click through the
-  real app, including adding and deleting a card. Run with `gradlew connectedDebugAndroidTest`
+- **Instrumented tests** (`app/src/androidTest`, need an emulator or phone): Room DAO and DataStore tests,
+  Compose UI tests for each screen, navigation tests that click through the real app (adding and deleting
+  a card, a study session), and the reminder worker run with `TestListenableWorkerBuilder`.
+  Run with `gradlew connectedDebugAndroidTest`. They pass in both portrait and landscape
 
 ## Design
-Clickable prototype (Figma): _https://www.figma.com/design/uO53QjjZFXH9nEfhqNmkts/Flashcards-%E2%80%93-Wireframes---Prototype?node-id=0-1&t=qw1Cag6WxQ7dAKGo-1_
+- **Clickable prototype** (Figma, view only, press a screen to move on):
+  [open the prototype](https://www.figma.com/proto/uO53QjjZFXH9nEfhqNmkts/Flashcards-%E2%80%93-Wireframes---Prototype?node-id=1-37&starting-point-node-id=1%3A37)
+- **Wireframes and prototype screens** (Figma file, 23 screens incl. landscape and dark):
+  [open the design file](https://www.figma.com/design/uO53QjjZFXH9nEfhqNmkts)
+- **Information architecture diagram** (Lucidchart): screens, navigation, start screen and the
+  CRUD operations on each screen.
+  [open the diagram](https://lucid.app/lucidchart/a7e016a0-2ad4-47bc-ab90-51d84254c5a4/edit?invitationId=inv_9291eb4c-dab1-4dfd-af0b-8e7ccc778784)
