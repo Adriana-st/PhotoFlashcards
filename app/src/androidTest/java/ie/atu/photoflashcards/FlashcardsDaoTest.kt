@@ -8,6 +8,7 @@ import ie.atu.photoflashcards.data.Card
 import ie.atu.photoflashcards.data.CardDao
 import ie.atu.photoflashcards.data.Deck
 import ie.atu.photoflashcards.data.DeckDao
+import ie.atu.photoflashcards.data.DeckWithStats
 import ie.atu.photoflashcards.data.FlashcardsDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -128,5 +129,33 @@ class FlashcardsDaoTest {
         cardDao.insert(Card(deckId = greetings, word = "дякую", meaning = "thank you", nextReviewDate = today + 2))
 
         assertEquals(2, cardDao.countAllDueCards(today))
+    }
+
+    @Test
+    fun getAllDecksWithStats_countsCardsDueAndLearned() = runBlocking {
+        val kitchen = deckDao.insert(Deck(name = "Kitchen", language = "Spanish"))
+        deckDao.insert(Deck(name = "Animals", language = "Ukrainian"))                     // no cards
+        cardDao.insert(Card(deckId = kitchen, word = "la taza", meaning = "cup"))           // due today, box 1
+        cardDao.insert(
+            Card(
+                deckId = kitchen, word = "la mesa", meaning = "table",
+                box = DeckWithStats.LEARNED_BOX, nextReviewDate = today + 14,               // learned, not due
+            )
+        )
+
+        val stats = deckDao.getAllDecksWithStats(today, DeckWithStats.LEARNED_BOX).first()
+
+        // Both decks are listed A–Z, including the one with no cards
+        assertEquals(listOf("Animals", "Kitchen"), stats.map { it.deck.name })
+
+        val animals = stats[0]
+        assertEquals(0, animals.cardCount)
+        assertEquals(0, animals.dueCount)
+        assertEquals(0, animals.learnedCount)
+
+        val kitchenStats = stats[1]
+        assertEquals(2, kitchenStats.cardCount)
+        assertEquals(1, kitchenStats.dueCount)
+        assertEquals(1, kitchenStats.learnedCount)
     }
 }

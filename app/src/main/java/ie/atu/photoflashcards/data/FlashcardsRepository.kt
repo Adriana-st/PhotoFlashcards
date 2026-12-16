@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 interface FlashcardsRepository {
     // Decks
     fun getAllDecks(): Flow<List<Deck>>
+    fun getAllDecksWithStats(today: Long, learnedBox: Int): Flow<List<DeckWithStats>>
     fun getDeck(id: Long): Flow<Deck?>
     suspend fun insertDeck(deck: Deck): Long
     suspend fun updateDeck(deck: Deck)

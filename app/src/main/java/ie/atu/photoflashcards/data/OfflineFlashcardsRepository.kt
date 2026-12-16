@@ -9,6 +9,8 @@ class OfflineFlashcardsRepository(
 ) : FlashcardsRepository {
 
     override fun getAllDecks(): Flow<List<Deck>> = deckDao.getAllDecks()
+    override fun getAllDecksWithStats(today: Long, learnedBox: Int): Flow<List<DeckWithStats>> =
+        deckDao.getAllDecksWithStats(today, learnedBox)
     override fun getDeck(id: Long): Flow<Deck?> = deckDao.getDeck(id)
     override suspend fun insertDeck(deck: Deck): Long = deckDao.insert(deck)
     override suspend fun updateDeck(deck: Deck) = deckDao.update(deck)
