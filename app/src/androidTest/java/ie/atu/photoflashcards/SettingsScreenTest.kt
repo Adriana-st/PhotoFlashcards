@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ie.atu.photoflashcards.data.ThemeSetting
 import ie.atu.photoflashcards.data.UserSettings
@@ -19,7 +20,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// UI tests for the Settings and Onboarding screens, using test data
+// UI tests for the Settings and Onboarding screens, using test data.
+// performScrollTo(): scrolls the screen to the text first, so the tests also pass in landscape.
 @RunWith(AndroidJUnit4::class)
 class SettingsScreenTest {
 
@@ -55,8 +57,8 @@ class SettingsScreenTest {
         var chosen: ThemeSetting? = null
         showSettings(SensorAvailability(hasProximity = true, hasAccelerometer = true)) { chosen = it }
 
-        composeRule.onNodeWithText("19:00").assertIsDisplayed() // default reminder time
-        composeRule.onNodeWithText("Dark").performClick()
+        composeRule.onNodeWithText("19:00").performScrollTo().assertIsDisplayed() // default reminder time
+        composeRule.onNodeWithText("Dark").performScrollTo().performClick()
 
         assertEquals(ThemeSetting.DARK, chosen)
     }
@@ -66,8 +68,9 @@ class SettingsScreenTest {
         showSettings(SensorAvailability(hasProximity = true, hasAccelerometer = true), notificationsAllowed = false)
 
         composeRule.onNodeWithText("Notifications are off for Photo Flashcards, so the reminder can't be shown.")
+            .performScrollTo()
             .assertIsDisplayed()
-        composeRule.onNodeWithText("Turn on notifications").assertIsDisplayed()
+        composeRule.onNodeWithText("Turn on notifications").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -80,7 +83,7 @@ class SettingsScreenTest {
     fun missingSensor_disablesItsSwitch_andSaysWhy() {
         showSettings(SensorAvailability(hasProximity = true, hasAccelerometer = false))
 
-        composeRule.onNodeWithText("Accelerometer · not available on this device").assertIsDisplayed()
+        composeRule.onNodeWithText("Accelerometer · not available on this device").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Shake to shuffle").assertIsNotEnabled()
     }
 
@@ -91,8 +94,8 @@ class SettingsScreenTest {
             PhotoFlashcardsTheme { OnboardingContent(onGetStartedClick = { clicked = true }) }
         }
 
-        composeRule.onNodeWithText("Learn words from the world around you").assertIsDisplayed()
-        composeRule.onNodeWithText("Get started").performClick()
+        composeRule.onNodeWithText("Learn words from the world around you").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Get started").performScrollTo().performClick()
 
         assertTrue(clicked)
     }

@@ -10,14 +10,23 @@ import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
@@ -123,39 +132,48 @@ fun CameraPermissionContent(
     modifier: Modifier = Modifier,
 ) {
     Scaffold(modifier = modifier, topBar = { CameraTopBar(title = "New photo", onClose = onBack) }) { innerPadding ->
-        Column(
-            modifier = Modifier.padding(innerPadding).fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_photo_camera),
-                contentDescription = null,
-                modifier = Modifier.size(64.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = "Allow Photo Flashcards to take pictures?",
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = "The camera is used only to photograph objects for your cards. Photos stay on your phone.",
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-            )
-            if (permissionDenied) {
-                // If Android stops asking, the user can still turn it on in the phone's settings
+        // Scrolls, so nothing is cut off on a short screen (e.g. landscape)
+        BoxWithConstraints(Modifier.padding(innerPadding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 600.dp) // readable width on wide screens
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    // At least as tall as the screen, so the content stays centred when it fits
+                    .heightIn(min = maxHeight)
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_photo_camera),
+                    contentDescription = null,
+                    modifier = Modifier.size(64.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
                 Text(
-                    text = "Camera access is off. If no prompt appears, turn it on in Settings > Apps > " +
-                        "Photo Flashcards > Permissions. You can still save the card without a photo.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
+                    text = "Allow Photo Flashcards to take pictures?",
+                    style = MaterialTheme.typography.headlineSmall,
                     textAlign = TextAlign.Center,
                 )
+                Text(
+                    text = "The camera is used only to photograph objects for your cards. Photos stay on your phone.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                )
+                if (permissionDenied) {
+                    // If Android stops asking, the user can still turn it on in the phone's settings
+                    Text(
+                        text = "Camera access is off. If no prompt appears, turn it on in Settings > Apps > " +
+                            "Photo Flashcards > Permissions. You can still save the card without a photo.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Button(onClick = onAllowClick, modifier = Modifier.fillMaxWidth()) { Text("Allow camera") }
+                TextButton(onClick = onBack) { Text("Not now") }
             }
-            Button(onClick = onAllowClick, modifier = Modifier.fillMaxWidth()) { Text("Allow camera") }
-            TextButton(onClick = onBack) { Text("Not now") }
         }
     }
 }
@@ -187,7 +205,11 @@ private fun CameraPreviewContent(
         topBar = { CameraTopBar(title = "Take a photo", onClose = onClose) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
-        Box(Modifier.padding(innerPadding).fillMaxSize().background(Color.Black)) {
+        // BoxWithConstraints: a Box that also knows its size, so the shutter can move in landscape
+        BoxWithConstraints(Modifier.padding(innerPadding).fillMaxSize().background(Color.Black)) {
+            // Landscape: shutter on the right, where the thumb is (like the phone's own camera app)
+            val shutterPosition = if (maxWidth > maxHeight) Alignment.CenterEnd else Alignment.BottomCenter
+
             // PreviewView is a classic Android View; AndroidView puts it inside Compose
             AndroidView(
                 factory = { viewContext ->
@@ -229,7 +251,7 @@ private fun CameraPreviewContent(
                 },
                 enabled = !isCapturing,
                 shape = CircleShape,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp).size(72.dp),
+                modifier = Modifier.align(shutterPosition).padding(24.dp).size(72.dp),
             ) {
                 if (isCapturing) {
                     CircularProgressIndicator(modifier = Modifier.size(32.dp))
@@ -250,7 +272,11 @@ private fun PhotoReviewContent(photoPath: String, onRetakeClick: () -> Unit, onU
         },
         bottomBar = {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    // Keep clear of the gesture bar and, in landscape, of the camera cutout at the side
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                    .padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 OutlinedButton(onClick = onRetakeClick, modifier = Modifier.weight(1f)) { Text("Retake") }
