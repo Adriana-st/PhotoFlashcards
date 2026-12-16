@@ -46,6 +46,7 @@ class AddEditCardScreenTest {
                     onCloseClick = {},
                     onDeleteClick = {},
                     onTakePhotoClick = {},
+                    onRemovePhotoClick = {},
                 )
             }
         }

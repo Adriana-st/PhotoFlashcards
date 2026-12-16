@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import ie.atu.photoflashcards.FlashcardsApplication
 import ie.atu.photoflashcards.ui.screens.AddEditCardViewModel
+import ie.atu.photoflashcards.ui.screens.CameraViewModel
 import ie.atu.photoflashcards.ui.screens.DeckDetailViewModel
 import ie.atu.photoflashcards.ui.screens.HomeViewModel
 import ie.atu.photoflashcards.ui.screens.OnboardingViewModel
@@ -29,13 +30,18 @@ object AppViewModelProvider {
             DeckDetailViewModel(
                 createSavedStateHandle(),
                 flashcardsApplication().container.flashcardsRepository,
+                flashcardsApplication().container.photoStorage,
             )
         }
         initializer {
             AddEditCardViewModel(
                 createSavedStateHandle(),
                 flashcardsApplication().container.flashcardsRepository,
+                flashcardsApplication().container.photoStorage,
             )
+        }
+        initializer {
+            CameraViewModel(flashcardsApplication().container.photoStorage)
         }
         initializer {
             StudyViewModel(

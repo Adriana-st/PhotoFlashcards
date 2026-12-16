@@ -7,6 +7,7 @@ import ie.atu.photoflashcards.data.Card
 import ie.atu.photoflashcards.data.Deck
 import ie.atu.photoflashcards.data.DeckWithStats
 import ie.atu.photoflashcards.data.FlashcardsRepository
+import ie.atu.photoflashcards.data.PhotoStorage
 import ie.atu.photoflashcards.ui.components.DeckDialogState
 import ie.atu.photoflashcards.ui.navigation.Screen
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +45,7 @@ data class DeckDetailUiState(
 class DeckDetailViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: FlashcardsRepository,
+    private val photoStorage: PhotoStorage,
 ) : ViewModel() {
 
     // Navigation puts the route's arguments into SavedStateHandle, so the screen doesn't have to pass the id.
@@ -123,8 +125,11 @@ class DeckDetailViewModel(
     fun deleteDeck() {
         _showDeleteDialog.value = false
         val deck = uiState.value.deck ?: return
+        // The cards' photo files, which Room's CASCADE rule doesn't know about
+        val photoPaths = uiState.value.cards.mapNotNull { it.photoPath }
         viewModelScope.launch {
             repository.deleteDeck(deck)
+            photoPaths.forEach { photoStorage.delete(it) }
             _deckDeleted.value = true
         }
     }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -42,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +55,7 @@ import ie.atu.photoflashcards.R
 import ie.atu.photoflashcards.data.Card
 import ie.atu.photoflashcards.data.Deck
 import ie.atu.photoflashcards.ui.AppViewModelProvider
+import ie.atu.photoflashcards.ui.components.CardPhoto
 import ie.atu.photoflashcards.ui.components.DeckDialog
 import ie.atu.photoflashcards.ui.components.LetterTile
 import ie.atu.photoflashcards.ui.components.countText
@@ -328,7 +331,7 @@ private fun CardList(
     }
 }
 
-// One card: letter tile (photos come with the CameraX step), word, meaning and its Leitner box
+// One card: its photo (or a letter tile for a text card), word, meaning and its Leitner box
 @Composable
 private fun CardRow(card: Card, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Card(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
@@ -336,7 +339,15 @@ private fun CardRow(card: Card, onClick: () -> Unit, modifier: Modifier = Modifi
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            LetterTile(card.word)
+            if (card.photoPath != null) {
+                CardPhoto(
+                    path = card.photoPath,
+                    contentDescription = null, // the word next to it already says what it is
+                    modifier = Modifier.size(56.dp).clip(MaterialTheme.shapes.medium),
+                )
+            } else {
+                LetterTile(card.word)
+            }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(

@@ -5,6 +5,7 @@ import ie.atu.photoflashcards.data.Card
 import ie.atu.photoflashcards.data.Deck
 import ie.atu.photoflashcards.data.DeckWithStats
 import ie.atu.photoflashcards.fake.FakeFlashcardsRepository
+import ie.atu.photoflashcards.fake.FakePhotoStorage
 import ie.atu.photoflashcards.rules.MainDispatcherRule
 import ie.atu.photoflashcards.ui.navigation.Screen
 import ie.atu.photoflashcards.ui.screens.DeckDetailViewModel
@@ -31,6 +32,7 @@ class DeckDetailViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private lateinit var repository: FakeFlashcardsRepository
+    private val photoStorage = FakePhotoStorage()
     private val today = LocalDate.now().toEpochDay()
 
     @Before
@@ -40,7 +42,7 @@ class DeckDetailViewModelTest {
 
     // Builds the ViewModel the way Navigation does: the deck id arrives in SavedStateHandle
     private fun viewModelFor(deckId: Long) =
-        DeckDetailViewModel(SavedStateHandle(mapOf(Screen.ARG_DECK_ID to deckId)), repository)
+        DeckDetailViewModel(SavedStateHandle(mapOf(Screen.ARG_DECK_ID to deckId)), repository, photoStorage)
 
     // uiState only reads the database while someone is watching it, so start a watcher like the screen would
     private fun TestScope.watch(viewModel: DeckDetailViewModel) {
@@ -126,7 +128,7 @@ class DeckDetailViewModelTest {
     @Test
     fun deleteDeck_removesDeckAndItsCards() = runTest {
         val kitchen = repository.insertDeck(Deck(name = "Kitchen", language = "Spanish"))
-        repository.insertCard(Card(deckId = kitchen, word = "la taza", meaning = "cup"))
+        repository.insertCard(Card(deckId = kitchen, word = "la taza", meaning = "cup", photoPath = "cup.jpg"))
         val viewModel = viewModelFor(kitchen)
         watch(viewModel)
 
@@ -139,5 +141,6 @@ class DeckDetailViewModelTest {
         assertTrue(viewModel.deckDeleted.value) // the screen will go back to Home
         assertNull(repository.getDeck(kitchen).first())
         assertTrue(repository.getCardsForDeck(kitchen).first().isEmpty())
+        assertEquals(listOf("cup.jpg"), photoStorage.deletedPaths) // photo files go with their cards
     }
 }

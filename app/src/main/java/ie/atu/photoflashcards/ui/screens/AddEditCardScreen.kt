@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,6 +48,7 @@ import ie.atu.photoflashcards.R
 import ie.atu.photoflashcards.data.Card
 import ie.atu.photoflashcards.data.Deck
 import ie.atu.photoflashcards.ui.AppViewModelProvider
+import ie.atu.photoflashcards.ui.components.CardPhoto
 import ie.atu.photoflashcards.ui.theme.PhotoFlashcardsTheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -62,6 +62,10 @@ private val TWO_PANE_MIN_WIDTH = 600.dp
  */
 @Composable
 fun AddEditCardScreen(
+    // A photo just handed back by the Camera screen, or null
+    newPhotoPath: String?,
+    // Called once the new photo has been passed to the ViewModel, so it isn't used twice
+    onNewPhotoHandled: () -> Unit,
     onBack: () -> Unit,
     onTakePhoto: () -> Unit,
     onSaved: () -> Unit,
@@ -69,6 +73,14 @@ fun AddEditCardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val showDeleteDialog by viewModel.showDeleteDialog.collectAsStateWithLifecycle()
+
+    // When the Camera screen returns a photo, give it to the ViewModel
+    LaunchedEffect(newPhotoPath) {
+        if (newPhotoPath != null) {
+            viewModel.onPhotoTaken(newPhotoPath)
+            onNewPhotoHandled()
+        }
+    }
 
     // When the card has been saved or deleted, go back to the deck.
     // LaunchedEffect runs when isFinished changes, on the main thread, outside of drawing the screen.
@@ -86,6 +98,7 @@ fun AddEditCardScreen(
         onCloseClick = onBack,
         onDeleteClick = viewModel::askToDeleteCard,
         onTakePhotoClick = onTakePhoto,
+        onRemovePhotoClick = viewModel::removePhoto,
     )
 
     val card = uiState.existingCard
@@ -112,6 +125,7 @@ fun AddEditCardContent(
     onCloseClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onTakePhotoClick: () -> Unit,
+    onRemovePhotoClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -160,7 +174,12 @@ fun AddEditCardContent(
                         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(24.dp),
                     ) {
-                        PhotoBox(onTakePhotoClick, Modifier.width(280.dp).fillMaxHeight())
+                        PhotoSection(
+                            photoPath = uiState.form.photoPath,
+                            onTakePhotoClick = onTakePhotoClick,
+                            onRemovePhotoClick = onRemovePhotoClick,
+                            modifier = Modifier.width(280.dp),
+                        )
                         // The form scrolls on its own, so every field and label can be reached in landscape
                         CardForm(
                             uiState = uiState,
@@ -178,15 +197,12 @@ fun AddEditCardContent(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        PhotoBox(onTakePhotoClick, Modifier.fillMaxWidth().height(200.dp))
-                        OutlinedButton(
-                            onClick = onTakePhotoClick,
-                            modifier = Modifier.align(Alignment.CenterHorizontally),
-                        ) {
-                            Icon(painterResource(R.drawable.ic_photo_camera), contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Take photo")
-                        }
+                        PhotoSection(
+                            photoPath = uiState.form.photoPath,
+                            onTakePhotoClick = onTakePhotoClick,
+                            onRemovePhotoClick = onRemovePhotoClick,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                         CardForm(
                             uiState = uiState,
                             onWordChange = onWordChange,
@@ -200,30 +216,62 @@ fun AddEditCardContent(
     }
 }
 
-// Photo area. Tapping it opens the camera. (Showing the card's real photo comes with the CameraX step.)
+// The photo area with its buttons: Take photo / Retake, and Remove photo when there is one
 @Composable
-private fun PhotoBox(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun PhotoSection(
+    photoPath: String?,
+    onTakePhotoClick: () -> Unit,
+    onRemovePhotoClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        PhotoBox(photoPath, onTakePhotoClick, Modifier.fillMaxWidth().height(200.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onTakePhotoClick) {
+                Icon(painterResource(R.drawable.ic_photo_camera), contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(if (photoPath == null) "Take photo" else "Retake")
+            }
+            // A photo is optional: removing it makes this a text card
+            if (photoPath != null) {
+                TextButton(onClick = onRemovePhotoClick) { Text("Remove photo") }
+            }
+        }
+    }
+}
+
+// Photo area: the card's photo, or a placeholder. Tapping it opens the camera.
+@Composable
+private fun PhotoBox(photoPath: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
         modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
-        Column(
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_image),
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = "Tap to take a photo",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        if (photoPath != null) {
+            CardPhoto(path = photoPath, contentDescription = "Card photo. Tap to take a new one")
+        } else {
+            Column(
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_image),
+                    contentDescription = null,
+                    modifier = Modifier.size(48.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "Tap to take a photo",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -352,7 +400,7 @@ private val previewEdit = AddEditCardUiState(
 @Composable
 private fun NewCardPreview() {
     PhotoFlashcardsTheme(darkTheme = false) {
-        AddEditCardContent(previewNew, {}, {}, {}, {}, {}, {}, {})
+        AddEditCardContent(previewNew, {}, {}, {}, {}, {}, {}, {}, {})
     }
 }
 
@@ -360,7 +408,7 @@ private fun NewCardPreview() {
 @Composable
 private fun EditCardDarkPreview() {
     PhotoFlashcardsTheme(darkTheme = true) {
-        AddEditCardContent(previewEdit, {}, {}, {}, {}, {}, {}, {})
+        AddEditCardContent(previewEdit, {}, {}, {}, {}, {}, {}, {}, {})
     }
 }
 
@@ -370,7 +418,7 @@ private fun ErrorPreview() {
     PhotoFlashcardsTheme {
         AddEditCardContent(
             previewNew.copy(form = CardFormState(word = "", wordEdited = true, meaning = "kettle")),
-            {}, {}, {}, {}, {}, {}, {},
+            {}, {}, {}, {}, {}, {}, {}, {},
         )
     }
 }
@@ -379,6 +427,6 @@ private fun ErrorPreview() {
 @Composable
 private fun LandscapePreview() {
     PhotoFlashcardsTheme {
-        AddEditCardContent(previewEdit, {}, {}, {}, {}, {}, {}, {})
+        AddEditCardContent(previewEdit, {}, {}, {}, {}, {}, {}, {}, {})
     }
 }

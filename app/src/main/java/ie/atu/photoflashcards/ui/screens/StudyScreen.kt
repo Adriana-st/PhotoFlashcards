@@ -39,6 +39,7 @@ import ie.atu.photoflashcards.R
 import ie.atu.photoflashcards.data.Card
 import ie.atu.photoflashcards.data.Deck
 import ie.atu.photoflashcards.ui.AppViewModelProvider
+import ie.atu.photoflashcards.ui.components.CardPhoto
 import ie.atu.photoflashcards.ui.theme.PhotoFlashcardsTheme
 
 // Screens at least this wide (e.g. a phone in landscape) show the prompt and the answer side by side
@@ -158,7 +159,7 @@ fun StudyContent(
     }
 }
 
-// The prompt the user has to answer: the card's meaning. (The card's photo will be shown here after the CameraX step.)
+// The prompt the user has to answer: the card's photo, or its meaning for a text card
 @Composable
 private fun PromptBox(card: Card, modifier: Modifier = Modifier) {
     Surface(
@@ -166,12 +167,16 @@ private fun PromptBox(card: Card, modifier: Modifier = Modifier) {
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = card.meaning,
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center,
-            )
+        if (card.photoPath != null) {
+            CardPhoto(path = card.photoPath, contentDescription = "Photo of the object to name")
+        } else {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = card.meaning,
+                    style = MaterialTheme.typography.headlineMedium,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }

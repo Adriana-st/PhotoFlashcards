@@ -1,6 +1,8 @@
 package ie.atu.photoflashcards.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -65,9 +67,16 @@ fun AppNavHost(
                 deckIdArgument,
                 navArgument(Screen.ARG_CARD_ID) { type = NavType.LongType }
             )
-        ) {
-            // The ViewModel reads deckId and cardId itself, from SavedStateHandle
+        ) { backStackEntry ->
+            // A photo handed back by the Camera screen arrives in this screen's back stack entry.
+            // getStateFlow: watch it, so the form gets the photo as soon as the Camera screen closes.
+            val newPhotoPath by backStackEntry.savedStateHandle
+                .getStateFlow<String?>(Screen.RESULT_PHOTO_PATH, null)
+                .collectAsStateWithLifecycle()
+            // The ViewModel reads deckId and cardId itself, from its own SavedStateHandle
             AddEditCardScreen(
+                newPhotoPath = newPhotoPath,
+                onNewPhotoHandled = { backStackEntry.savedStateHandle[Screen.RESULT_PHOTO_PATH] = null },
                 onBack = { navController.popBackStack() },
                 onTakePhoto = { navController.navigate(Screen.Camera.route) },
                 onSaved = { navController.popBackStack() }
@@ -75,7 +84,14 @@ fun AppNavHost(
         }
 
         composable(Screen.Camera.route) {
-            CameraScreen(onBack = { navController.popBackStack() })
+            CameraScreen(
+                onBack = { navController.popBackStack() },
+                onPhotoTaken = { path ->
+                    // Hand the photo to the screen below (the card form) through its back stack entry, then go back
+                    navController.previousBackStackEntry?.savedStateHandle?.set(Screen.RESULT_PHOTO_PATH, path)
+                    navController.popBackStack()
+                },
+            )
         }
 
         composable(route = Screen.Study.route, arguments = listOf(deckIdArgument)) { backStackEntry ->

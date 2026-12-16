@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import ie.atu.photoflashcards.sensors.SensorAvailability
+import java.io.File
 
 // The settings file "settings". by preferencesDataStore makes sure there is only one DataStore for it.
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -15,6 +16,7 @@ interface AppContainer {
     val studySessionStore: StudySessionStore
     val settingsRepository: SettingsRepository
     val sensorAvailability: SensorAvailability
+    val photoStorage: PhotoStorage
 }
 
 // The real container: builds the repository on top of the Room database
@@ -35,5 +37,10 @@ class AppDataContainer(private val context: Context) : AppContainer {
 
     override val sensorAvailability: SensorAvailability by lazy {
         SensorAvailability.from(context)
+    }
+
+    // Card photos go in the app's private "photos" folder
+    override val photoStorage: PhotoStorage by lazy {
+        FilePhotoStorage(File(context.filesDir, "photos"))
     }
 }

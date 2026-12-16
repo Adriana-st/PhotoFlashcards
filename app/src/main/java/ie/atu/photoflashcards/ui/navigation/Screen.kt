@@ -28,5 +28,7 @@ sealed class Screen(val route: String) {
         const val ARG_DECK_ID = "deckId"
         const val ARG_CARD_ID = "cardId"
         const val NEW_CARD = -1L
+        // Key under which the Camera screen hands the new photo's file path back to the card form
+        const val RESULT_PHOTO_PATH = "photoPath"
     }
 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import ie.atu.photoflashcards.data.Card
 import ie.atu.photoflashcards.data.Deck
 import ie.atu.photoflashcards.fake.FakeFlashcardsRepository
+import ie.atu.photoflashcards.fake.FakePhotoStorage
 import ie.atu.photoflashcards.rules.MainDispatcherRule
 import ie.atu.photoflashcards.ui.navigation.Screen
 import ie.atu.photoflashcards.ui.screens.AddEditCardViewModel
@@ -25,11 +26,13 @@ class AddEditCardViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private lateinit var repository: FakeFlashcardsRepository
+    private lateinit var photoStorage: FakePhotoStorage
     private val today = LocalDate.now().toEpochDay()
 
     @Before
     fun setUp() {
         repository = FakeFlashcardsRepository()
+        photoStorage = FakePhotoStorage()
     }
 
     // Builds the ViewModel the way Navigation does: both ids arrive in SavedStateHandle
@@ -37,6 +40,7 @@ class AddEditCardViewModelTest {
         AddEditCardViewModel(
             SavedStateHandle(mapOf(Screen.ARG_DECK_ID to deckId, Screen.ARG_CARD_ID to cardId)),
             repository,
+            photoStorage,
         )
 
     @Test
@@ -147,5 +151,58 @@ class AddEditCardViewModelTest {
         assertFalse(viewModel.showDeleteDialog.value)
         assertTrue(viewModel.uiState.value.isFinished)
         assertNull(repository.getCard(cardId).first())
+    }
+
+    @Test
+    fun photoFromTheCamera_isSavedWithTheNewCard() = runTest {
+        val kitchen = repository.insertDeck(Deck(name = "Kitchen", language = "Spanish"))
+        val viewModel = viewModelFor(kitchen)
+
+        // What the screen does when the Camera screen returns a photo
+        viewModel.onPhotoTaken("kettle.jpg")
+        assertEquals("kettle.jpg", viewModel.uiState.value.form.photoPath)
+
+        viewModel.onWordChange("la tetera")
+        viewModel.onMeaningChange("kettle")
+        viewModel.saveCard()
+
+        assertEquals("kettle.jpg", repository.getCardsForDeck(kitchen).first().single().photoPath)
+    }
+
+    @Test
+    fun replacingThePhoto_deletesTheOldFile_whenSaved() = runTest {
+        val kitchen = repository.insertDeck(Deck(name = "Kitchen", language = "Spanish"))
+        val cardId = repository.insertCard(Card(deckId = kitchen, word = "la taza", meaning = "cup", photoPath = "old.jpg"))
+        val viewModel = viewModelFor(kitchen, cardId)
+
+        viewModel.onPhotoTaken("new.jpg")
+        assertTrue(photoStorage.deletedPaths.isEmpty()) // not yet: the user might still cancel
+        viewModel.saveCard()
+
+        assertEquals("new.jpg", repository.getCard(cardId).first()?.photoPath)
+        assertEquals(listOf("old.jpg"), photoStorage.deletedPaths)
+    }
+
+    @Test
+    fun takingAnotherPhotoBeforeSaving_deletesTheUnsavedOne() = runTest {
+        val kitchen = repository.insertDeck(Deck(name = "Kitchen", language = "Spanish"))
+        val viewModel = viewModelFor(kitchen)
+
+        viewModel.onPhotoTaken("first.jpg")
+        viewModel.onPhotoTaken("second.jpg")
+
+        assertEquals("second.jpg", viewModel.uiState.value.form.photoPath)
+        assertEquals(listOf("first.jpg"), photoStorage.deletedPaths)
+    }
+
+    @Test
+    fun deletingTheCard_deletesItsPhoto() = runTest {
+        val kitchen = repository.insertDeck(Deck(name = "Kitchen", language = "Spanish"))
+        val cardId = repository.insertCard(Card(deckId = kitchen, word = "la taza", meaning = "cup", photoPath = "cup.jpg"))
+        val viewModel = viewModelFor(kitchen, cardId)
+
+        viewModel.deleteCard()
+
+        assertEquals(listOf("cup.jpg"), photoStorage.deletedPaths)
     }
 }
