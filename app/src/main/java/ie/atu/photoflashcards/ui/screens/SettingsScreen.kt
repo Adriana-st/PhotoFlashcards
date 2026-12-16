@@ -1,6 +1,12 @@
 package ie.atu.photoflashcards.ui.screens
 
+import android.Manifest
+import android.content.Intent
 import android.content.res.Configuration
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,15 +45,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ie.atu.photoflashcards.R
 import ie.atu.photoflashcards.data.ThemeSetting
 import ie.atu.photoflashcards.data.UserSettings
+import ie.atu.photoflashcards.reminders.ReminderNotifier
 import ie.atu.photoflashcards.sensors.SensorAvailability
 import ie.atu.photoflashcards.ui.AppViewModelProvider
 import ie.atu.photoflashcards.ui.theme.PhotoFlashcardsTheme
@@ -67,18 +76,45 @@ fun SettingsScreen(
     val showResetDialog by viewModel.showResetDialog.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    // Whether the app may show notifications. Checked again every time the screen comes back,
+    // e.g. after the user turned notifications on in the phone's settings.
+    var notificationsAllowed by remember { mutableStateOf(ReminderNotifier.canNotify(context)) }
+    LifecycleResumeEffect(Unit) {
+        notificationsAllowed = ReminderNotifier.canNotify(context)
+        onPauseOrDispose { }
+    }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        notificationsAllowed = ReminderNotifier.canNotify(context)
+    }
 
     SettingsContent(
         uiState = uiState,
         onBack = onBack,
         onThemeChange = viewModel::setTheme,
-        onReminderEnabledChange = viewModel::setReminderEnabled,
+        onReminderEnabledChange = { enabled ->
+            viewModel.setReminderEnabled(enabled)
+            // Switching the reminder on is when notifications are needed, so ask now (Android 13+)
+            if (enabled && !notificationsAllowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        },
         onReminderTimeChange = viewModel::setReminderTime,
         onWaveToRevealChange = viewModel::setWaveToReveal,
         onShakeToShuffleChange = viewModel::setShakeToShuffle,
         onResetProgressClick = viewModel::askToResetProgress,
         onShowIntroductionClick = onShowIntroduction,
         snackbarHostState = snackbarHostState,
+        notificationsAllowed = notificationsAllowed,
+        // Opens this app's notification page in the phone's settings. Used after the user said no,
+        // because Android then stops showing the permission question.
+        onOpenNotificationSettings = {
+            context.startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+            )
+        },
     )
 
     if (showResetDialog) {
@@ -117,6 +153,8 @@ fun SettingsContent(
     onShowIntroductionClick: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    notificationsAllowed: Boolean = true,
+    onOpenNotificationSettings: () -> Unit = {},
 ) {
     val settings = uiState.settings
     val sensors = uiState.sensors
@@ -168,6 +206,15 @@ fun SettingsContent(
                     TextButton(onClick = { showTimePicker = true }, enabled = settings.reminderEnabled) {
                         Text(String.format(Locale.ROOT, "%02d:%02d", settings.reminderHour, settings.reminderMinute))
                     }
+                }
+                // The reminder is on but Android won't let the app show it
+                if (settings.reminderEnabled && !notificationsAllowed) {
+                    Text(
+                        text = "Notifications are off for Photo Flashcards, so the reminder can't be shown.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    TextButton(onClick = onOpenNotificationSettings) { Text("Turn on notifications") }
                 }
 
                 SectionTitle("Sensors")

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
+import ie.atu.photoflashcards.reminders.ReminderScheduler
 import ie.atu.photoflashcards.sensors.SensorAvailability
 import java.io.File
 
@@ -17,6 +18,7 @@ interface AppContainer {
     val settingsRepository: SettingsRepository
     val sensorAvailability: SensorAvailability
     val photoStorage: PhotoStorage
+    val reminderScheduler: ReminderScheduler
 }
 
 // The real container: builds the repository on top of the Room database
@@ -43,4 +45,6 @@ class AppDataContainer(private val context: Context) : AppContainer {
     override val photoStorage: PhotoStorage by lazy {
         FilePhotoStorage(File(context.filesDir, "photos"))
     }
+
+    override val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(context) }
 }

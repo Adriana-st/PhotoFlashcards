@@ -26,7 +26,12 @@ class SettingsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun showSettings(sensors: SensorAvailability, onThemeChange: (ThemeSetting) -> Unit = {}) {
+    private fun showSettings(
+        sensors: SensorAvailability,
+        notificationsAllowed: Boolean = true,
+        // Last, so tests can pass it as a trailing lambda: showSettings(...) { chosen = it }
+        onThemeChange: (ThemeSetting) -> Unit = {},
+    ) {
         composeRule.setContent {
             PhotoFlashcardsTheme {
                 SettingsContent(
@@ -39,6 +44,7 @@ class SettingsScreenTest {
                     onShakeToShuffleChange = {},
                     onResetProgressClick = {},
                     onShowIntroductionClick = {},
+                    notificationsAllowed = notificationsAllowed,
                 )
             }
         }
@@ -53,6 +59,21 @@ class SettingsScreenTest {
         composeRule.onNodeWithText("Dark").performClick()
 
         assertEquals(ThemeSetting.DARK, chosen)
+    }
+
+    @Test
+    fun notificationsBlocked_showsAWarning_withAWayToTurnThemOn() {
+        showSettings(SensorAvailability(hasProximity = true, hasAccelerometer = true), notificationsAllowed = false)
+
+        composeRule.onNodeWithText("Notifications are off for Photo Flashcards, so the reminder can't be shown.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Turn on notifications").assertIsDisplayed()
+    }
+
+    @Test
+    fun notificationsAllowed_showsNoWarning() {
+        showSettings(SensorAvailability(hasProximity = true, hasAccelerometer = true))
+        composeRule.onNodeWithText("Turn on notifications").assertDoesNotExist()
     }
 
     @Test

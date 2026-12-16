@@ -1,6 +1,10 @@
 package ie.atu.photoflashcards.ui.screens
 
+import android.Manifest
 import android.content.res.Configuration
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,12 +28,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ie.atu.photoflashcards.R
+import ie.atu.photoflashcards.reminders.ReminderNotifier
 import ie.atu.photoflashcards.ui.AppViewModelProvider
 import ie.atu.photoflashcards.ui.theme.PhotoFlashcardsTheme
 
@@ -49,7 +55,22 @@ fun OnboardingScreen(
         if (isFinished) onGetStarted()
     }
 
-    OnboardingContent(onGetStartedClick = viewModel::finishOnboarding)
+    val context = LocalContext.current
+    // Asks for notification permission (Android 13+). Whatever the answer, onboarding then finishes.
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        viewModel.finishOnboarding()
+    }
+
+    OnboardingContent(
+        onGetStartedClick = {
+            // The daily reminder is on by default, so this is when notifications are first needed
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !ReminderNotifier.canNotify(context)) {
+                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                viewModel.finishOnboarding()
+            }
+        },
+    )
 }
 
 @Composable
