@@ -9,7 +9,9 @@ import ie.atu.photoflashcards.FlashcardsApplication
 import ie.atu.photoflashcards.ui.screens.AddEditCardViewModel
 import ie.atu.photoflashcards.ui.screens.DeckDetailViewModel
 import ie.atu.photoflashcards.ui.screens.HomeViewModel
+import ie.atu.photoflashcards.ui.screens.OnboardingViewModel
 import ie.atu.photoflashcards.ui.screens.ResultsViewModel
+import ie.atu.photoflashcards.ui.screens.SettingsViewModel
 import ie.atu.photoflashcards.ui.screens.StudyViewModel
 
 /**
@@ -44,6 +46,19 @@ object AppViewModelProvider {
         }
         initializer {
             ResultsViewModel(flashcardsApplication().container.studySessionStore)
+        }
+        initializer {
+            MainViewModel(flashcardsApplication().container.settingsRepository)
+        }
+        initializer {
+            SettingsViewModel(
+                flashcardsApplication().container.settingsRepository,
+                flashcardsApplication().container.flashcardsRepository,
+                flashcardsApplication().container.sensorAvailability,
+            )
+        }
+        initializer {
+            OnboardingViewModel(flashcardsApplication().container.settingsRepository)
         }
     }
 }

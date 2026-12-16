@@ -1,7 +1,7 @@
 package ie.atu.photoflashcards
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -66,7 +66,7 @@ class NavigationTest {
     @Test
     fun settingsOpens_andBackArrowReturnsHome() {
         composeRule.onNodeWithContentDescription("Settings").performClick()
-        composeRule.onNodeWithText("Settings will go here").assertIsDisplayed()
+        composeRule.onNodeWithText("Appearance").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onNodeWithText("My decks").assertIsDisplayed()

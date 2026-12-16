@@ -23,4 +23,5 @@ class OfflineFlashcardsRepository(
     override suspend fun insertCard(card: Card): Long = cardDao.insert(card)
     override suspend fun updateCard(card: Card) = cardDao.update(card)
     override suspend fun deleteCard(card: Card) = cardDao.delete(card)
+    override suspend fun resetAllProgress(today: Long) = cardDao.resetAllProgress(today)
 }

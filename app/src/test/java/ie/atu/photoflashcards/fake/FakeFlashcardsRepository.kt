@@ -90,4 +90,8 @@ class FakeFlashcardsRepository : FlashcardsRepository {
     override suspend fun deleteCard(card: Card) {
         cards.update { list -> list.filterNot { it.id == card.id } }
     }
+
+    override suspend fun resetAllProgress(today: Long) {
+        cards.update { list -> list.map { it.copy(box = 1, nextReviewDate = today) } }
+    }
 }

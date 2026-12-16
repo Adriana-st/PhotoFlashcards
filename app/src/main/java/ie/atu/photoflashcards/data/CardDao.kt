@@ -28,6 +28,10 @@ interface CardDao {
     @Query("SELECT COUNT(*) FROM cards WHERE nextReviewDate <= :today")
     suspend fun countAllDueCards(today: Long): Int
 
+    // Sends every card back to box 1, due today (Settings > Reset all study progress)
+    @Query("UPDATE cards SET box = 1, nextReviewDate = :today")
+    suspend fun resetAllProgress(today: Long)
+
     @Insert
     suspend fun insert(card: Card): Long
 

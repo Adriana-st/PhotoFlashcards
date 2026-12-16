@@ -21,4 +21,5 @@ interface FlashcardsRepository {
     suspend fun insertCard(card: Card): Long
     suspend fun updateCard(card: Card)
     suspend fun deleteCard(card: Card)
+    suspend fun resetAllProgress(today: Long)
 }

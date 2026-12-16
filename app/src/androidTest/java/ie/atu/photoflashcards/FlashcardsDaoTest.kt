@@ -158,4 +158,16 @@ class FlashcardsDaoTest {
         assertEquals(1, kitchenStats.dueCount)
         assertEquals(1, kitchenStats.learnedCount)
     }
+
+    @Test
+    fun resetAllProgress_putsEveryCardBackInBoxOne_dueToday() = runBlocking {
+        val deckId = deckDao.insert(Deck(name = "Kitchen", language = "Spanish"))
+        val cardId = cardDao.insert(Card(deckId = deckId, word = "la taza", meaning = "cup", box = 4, nextReviewDate = today + 7))
+
+        cardDao.resetAllProgress(today)
+
+        val card = cardDao.getCard(cardId).first()!!
+        assertEquals(1, card.box)
+        assertEquals(today, card.nextReviewDate)
+    }
 }

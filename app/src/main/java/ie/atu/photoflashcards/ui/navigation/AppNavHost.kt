@@ -16,22 +16,26 @@ import ie.atu.photoflashcards.ui.screens.ResultsScreen
 import ie.atu.photoflashcards.ui.screens.SettingsScreen
 import ie.atu.photoflashcards.ui.screens.StudyScreen
 
-// The app's navigation graph: every screen, its route, and where each button leads
+// The app's navigation graph: every screen, its route, and where each button leads.
+// startDestination: Onboarding on the very first launch, Home after that (MainActivity decides).
 @Composable
-fun AppNavHost(navController: NavHostController = rememberNavController()) {
+fun AppNavHost(
+    startDestination: String = Screen.Home.route,
+    navController: NavHostController = rememberNavController(),
+) {
 
     // Reused by every route that has a {deckId} in it
     val deckIdArgument = navArgument(Screen.ARG_DECK_ID) { type = NavType.LongType }
 
-    // Starts on Home. Onboarding will become the start on first launch once DataStore is added.
-    NavHost(navController = navController, startDestination = Screen.Home.route) {
+    NavHost(navController = navController, startDestination = startDestination) {
 
         composable(Screen.Onboarding.route) {
             OnboardingScreen(
                 onGetStarted = {
-                    // Remove Onboarding from the back stack, so Back on Home closes the app
+                    // Clear the whole back stack and start fresh on Home, so Back on Home closes the app.
+                    // (Onboarding can also be opened from Settings, so it isn't always the first screen.)
                     navController.navigate(Screen.Home.route) {
-                        popUpTo(Screen.Onboarding.route) { inclusive = true }
+                        popUpTo(navController.graph.id) { inclusive = true }
                     }
                 }
             )
@@ -97,7 +101,10 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         }
 
         composable(Screen.Settings.route) {
-            SettingsScreen(onBack = { navController.popBackStack() })
+            SettingsScreen(
+                onBack = { navController.popBackStack() },
+                onShowIntroduction = { navController.navigate(Screen.Onboarding.route) },
+            )
         }
     }
 }
