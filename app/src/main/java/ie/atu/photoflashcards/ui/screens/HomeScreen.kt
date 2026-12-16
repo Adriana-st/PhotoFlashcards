@@ -1,9 +1,7 @@
 package ie.atu.photoflashcards.ui.screens
 
 import android.content.res.Configuration
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -36,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,6 +45,8 @@ import ie.atu.photoflashcards.data.Deck
 import ie.atu.photoflashcards.data.DeckWithStats
 import ie.atu.photoflashcards.ui.AppViewModelProvider
 import ie.atu.photoflashcards.ui.components.DeckDialog
+import ie.atu.photoflashcards.ui.components.LetterTile
+import ie.atu.photoflashcards.ui.components.countText
 import ie.atu.photoflashcards.ui.theme.PhotoFlashcardsTheme
 import kotlinx.coroutines.launch
 
@@ -259,19 +257,7 @@ private fun DeckRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Letter tile: first letter of the deck name
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = deck.name.take(1).uppercase(),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-            }
+            LetterTile(deck.name)
             Spacer(Modifier.width(16.dp))
             // weight(1f): the text column takes all the space left after the tile
             Column(Modifier.weight(1f)) {
@@ -315,10 +301,6 @@ private fun EmptyHome(modifier: Modifier = Modifier) {
         )
     }
 }
-
-// "1 card", "2 cards": adds an "s" unless the count is 1
-private fun countText(count: Int, word: String): String =
-    if (count == 1) "1 $word" else "$count ${word}s"
 
 // Sample data for the previews only
 private val previewState = HomeUiState(

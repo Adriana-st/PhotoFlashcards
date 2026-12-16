@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import ie.atu.photoflashcards.data.Deck
 import ie.atu.photoflashcards.data.DeckWithStats
 import ie.atu.photoflashcards.data.FlashcardsRepository
+import ie.atu.photoflashcards.ui.components.DeckDialogState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,17 +31,6 @@ data class HomeUiState(
     // The deck "Study now" opens: the one with the most due cards; null when nothing is due
     val deckToStudy: Deck?
         get() = decks.filter { it.dueCount > 0 }.maxByOrNull { it.dueCount }?.deck
-}
-
-// The New deck dialog: whether it is open and what the user has typed so far
-data class DeckDialogState(
-    val isOpen: Boolean = false,
-    val name: String = "",
-    val language: String = "",
-) {
-    // Create is only allowed when both fields have text
-    val isValid: Boolean
-        get() = name.isNotBlank() && language.isNotBlank()
 }
 
 /**

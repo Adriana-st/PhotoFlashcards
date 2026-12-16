@@ -1,10 +1,12 @@
 package ie.atu.photoflashcards.ui
 
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import ie.atu.photoflashcards.FlashcardsApplication
+import ie.atu.photoflashcards.ui.screens.DeckDetailViewModel
 import ie.atu.photoflashcards.ui.screens.HomeViewModel
 
 /**
@@ -16,6 +18,13 @@ object AppViewModelProvider {
         // One initializer per ViewModel.
         initializer {
             HomeViewModel(flashcardsApplication().container.flashcardsRepository)
+        }
+        initializer {
+            // createSavedStateHandle(): gives the ViewModel the route's arguments, e.g. deckId
+            DeckDetailViewModel(
+                createSavedStateHandle(),
+                flashcardsApplication().container.flashcardsRepository,
+            )
         }
     }
 }

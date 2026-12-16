@@ -19,6 +19,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ie.atu.photoflashcards.ui.theme.PhotoFlashcardsTheme
 
+// The deck dialog's state: whether it is open and what the user has typed so far.
+// Held by HomeViewModel (New deck) and DeckDetailViewModel (Edit deck).
+data class DeckDialogState(
+    val isOpen: Boolean = false,
+    val name: String = "",
+    val language: String = "",
+) {
+    // Saving is only allowed when both fields have text
+    val isValid: Boolean
+        get() = name.isNotBlank() && language.isNotBlank()
+}
+
 /**
  * Dialog with a deck name and a language field.
  * Used for "New deck" on Home, and later for "Edit deck" on Deck detail.

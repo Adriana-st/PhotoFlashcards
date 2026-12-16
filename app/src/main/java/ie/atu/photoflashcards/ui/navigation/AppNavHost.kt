@@ -48,7 +48,6 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         composable(route = Screen.DeckDetail.route, arguments = listOf(deckIdArgument)) { backStackEntry ->
             val deckId = backStackEntry.arguments?.getLong(Screen.ARG_DECK_ID) ?: 0L
             DeckDetailScreen(
-                deckId = deckId,
                 onBack = { navController.popBackStack() },
                 onAddCard = { navController.navigate(Screen.AddEditCard.createRoute(deckId)) },
                 onCardClick = { cardId -> navController.navigate(Screen.AddEditCard.createRoute(deckId, cardId)) },

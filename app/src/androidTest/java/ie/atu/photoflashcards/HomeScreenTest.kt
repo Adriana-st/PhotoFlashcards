@@ -15,7 +15,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import ie.atu.photoflashcards.data.Deck
 import ie.atu.photoflashcards.data.DeckWithStats
 import ie.atu.photoflashcards.ui.components.DeckDialog
-import ie.atu.photoflashcards.ui.screens.DeckDialogState
+import ie.atu.photoflashcards.ui.components.DeckDialogState
 import ie.atu.photoflashcards.ui.screens.HomeContent
 import ie.atu.photoflashcards.ui.screens.HomeUiState
 import ie.atu.photoflashcards.ui.theme.PhotoFlashcardsTheme

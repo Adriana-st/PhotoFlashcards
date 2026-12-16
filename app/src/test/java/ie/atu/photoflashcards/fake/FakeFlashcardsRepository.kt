@@ -66,7 +66,7 @@ class FakeFlashcardsRepository : FlashcardsRepository {
     // Cards
 
     override fun getCardsForDeck(deckId: Long): Flow<List<Card>> =
-        cards.map { list -> list.filter { it.deckId == deckId } }
+        cards.map { list -> list.filter { it.deckId == deckId }.sortedBy { it.word } }
 
     override fun getCard(id: Long): Flow<Card?> =
         cards.map { list -> list.find { it.id == id } }
