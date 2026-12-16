@@ -3,6 +3,7 @@ package ie.atu.photoflashcards.ui.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ie.atu.photoflashcards.data.Deck
+import ie.atu.photoflashcards.data.DeckWithStats
 import ie.atu.photoflashcards.data.FlashcardsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -12,38 +13,52 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
-// What the Home screen shows: the list of decks
+// What the Home screen shows: every deck with its card counts
 data class HomeUiState(
-    val deckList: List<Deck> = listOf(),
-)
+    val decks: List<DeckWithStats> = listOf(),
+) {
+    // Due cards across all decks, for the "Today" card
+    val totalDue: Int
+        get() = decks.sumOf { it.dueCount }
 
-// The add/edit deck dialog: whether it is open and what the user has typed so far
+    // How many decks have at least one card due
+    val decksWithDue: Int
+        get() = decks.count { it.dueCount > 0 }
+
+    // The deck "Study now" opens: the one with the most due cards; null when nothing is due
+    val deckToStudy: Deck?
+        get() = decks.filter { it.dueCount > 0 }.maxByOrNull { it.dueCount }?.deck
+}
+
+// The New deck dialog: whether it is open and what the user has typed so far
 data class DeckDialogState(
     val isOpen: Boolean = false,
-    // null = adding a new deck; otherwise the deck being edited
-    val deckBeingEdited: Deck? = null,
     val name: String = "",
     val language: String = "",
 ) {
-    // Save is only allowed when both fields have text
+    // Create is only allowed when both fields have text
     val isValid: Boolean
         get() = name.isNotBlank() && language.isNotBlank()
 }
 
 /**
- * ViewModel for the Home screen. Holds the deck list and the dialog state,
- * and does every deck operation (add, edit, delete) through the repository.
- * It survives screen rotation, so typed text and open dialogs are kept.
+ * ViewModel for the Home screen. Holds the deck list and the New deck dialog,
+ * and creates decks through the repository. (Editing and deleting a deck happen on Deck detail.)
+ * It survives screen rotation, so an open dialog and typed text are kept.
  */
 class HomeViewModel(private val repository: FlashcardsRepository) : ViewModel() {
 
-    // The deck list from Room. It updates by itself whenever a deck is added, edited or deleted.
+    // Today's date as a day number, used to decide which cards are due
+    private val today = LocalDate.now().toEpochDay()
+
+    // The decks with their counts from Room. Updates by itself whenever a deck or card changes.
     // WhileSubscribed(5_000): keeps listening for 5 seconds after the screen stops watching,
     // so a quick rotation doesn't restart the database query.
     val homeUiState: StateFlow<HomeUiState> =
-        repository.getAllDecks()
-            .map { decks -> HomeUiState(deckList = decks) }
+        repository.getAllDecksWithStats(today, DeckWithStats.LEARNED_BOX)
+            .map { decks -> HomeUiState(decks = decks) }
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(TIMEOUT_MILLIS),
@@ -55,24 +70,13 @@ class HomeViewModel(private val repository: FlashcardsRepository) : ViewModel() 
     private val _dialogState = MutableStateFlow(DeckDialogState())
     val dialogState: StateFlow<DeckDialogState> = _dialogState.asStateFlow()
 
-    // The deck waiting for the user to confirm deletion; null = no confirmation dialog open
-    private val _deckToDelete = MutableStateFlow<Deck?>(null)
-    val deckToDelete: StateFlow<Deck?> = _deckToDelete.asStateFlow()
-
-    // Add/edit dialog
-
+    // Opens the dialog with the language of the newest deck already filled in,
+    // because new decks are often in the same language. Empty for the very first deck.
     fun openAddDeckDialog() {
-        _dialogState.value = DeckDialogState(isOpen = true)
-    }
-
-    // Opens the dialog with the deck's current name and language already filled in
-    fun openEditDeckDialog(deck: Deck) {
-        _dialogState.value = DeckDialogState(
-            isOpen = true,
-            deckBeingEdited = deck,
-            name = deck.name,
-            language = deck.language,
-        )
+        val lastLanguage = homeUiState.value.decks
+            .maxByOrNull { it.deck.id }   // highest id = most recently created
+            ?.deck?.language ?: ""
+        _dialogState.value = DeckDialogState(isOpen = true, language = lastLanguage)
     }
 
     // update { }: makes a copy of the current state with one field changed
@@ -89,45 +93,19 @@ class HomeViewModel(private val repository: FlashcardsRepository) : ViewModel() 
         _dialogState.value = DeckDialogState()
     }
 
-    // Inserts a new deck or updates the edited one, then closes the dialog
-    fun saveDeck() {
+    // Saves the new deck, then closes the dialog
+    fun createDeck() {
         val dialog = _dialogState.value
         if (!dialog.isValid) return
 
-        val name = dialog.name.trim()
-        val language = dialog.language.trim()
-        val deckBeingEdited = dialog.deckBeingEdited
+        val newDeck = Deck(name = dialog.name.trim(), language = dialog.language.trim())
 
         // Database work is a suspend function, so it runs in a coroutine.
         // viewModelScope cancels it automatically if the ViewModel is cleared.
         viewModelScope.launch {
-            if (deckBeingEdited == null) {
-                repository.insertDeck(Deck(name = name, language = language))
-            } else {
-                // copy() keeps the same id, so Room updates the existing row
-                repository.updateDeck(deckBeingEdited.copy(name = name, language = language))
-            }
+            repository.insertDeck(newDeck)
         }
         closeDialog()
-    }
-
-    // Delete with confirmation
-
-    fun askToDeleteDeck(deck: Deck) {
-        _deckToDelete.value = deck
-    }
-
-    fun cancelDelete() {
-        _deckToDelete.value = null
-    }
-
-    // Deletes the deck the user confirmed. Its cards are deleted too (CASCADE rule in Card).
-    fun confirmDelete() {
-        val deck = _deckToDelete.value ?: return
-        _deckToDelete.value = null
-        viewModelScope.launch {
-            repository.deleteDeck(deck)
-        }
     }
 
     companion object {

@@ -40,6 +40,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         composable(Screen.Home.route) {
             HomeScreen(
                 onDeckClick = { deckId -> navController.navigate(Screen.DeckDetail.createRoute(deckId)) },
+                onStudyClick = { deckId -> navController.navigate(Screen.Study.createRoute(deckId)) },
                 onSettingsClick = { navController.navigate(Screen.Settings.route) }
             )
         }
