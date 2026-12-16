@@ -45,7 +45,15 @@ ksp {
 }
 
 dependencies {
-    implementation(platform(libs.androidx.compose.bom))
+    // The Compose BOM picks matching versions for all Compose libraries.
+    // The instrumented tests need it as well: without the second line Gradle can't find a
+    // version for ui-test-junit4. Android Studio flags this as a duplicate, but it is the
+    // setup Google's Compose BOM guide uses, so that warning is suppressed here only.
+    val composeBom = platform(libs.androidx.compose.bom)
+    @Suppress("AvoidDuplicateDependencies")
+    implementation(composeBom)
+    @Suppress("AvoidDuplicateDependencies")
+    androidTestImplementation(composeBom)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
@@ -58,6 +66,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
@@ -66,7 +75,6 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     ksp(libs.androidx.room.compiler)
     androidTestImplementation(libs.androidx.room.testing)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
