@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,6 +77,12 @@ fun DeckDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val dialogState by viewModel.dialogState.collectAsStateWithLifecycle()
     val showDeleteDialog by viewModel.showDeleteDialog.collectAsStateWithLifecycle()
+    val deckDeleted by viewModel.deckDeleted.collectAsStateWithLifecycle()
+
+    // When the deck has been deleted, go back to Home (runs on the main thread when deckDeleted changes)
+    LaunchedEffect(deckDeleted) {
+        if (deckDeleted) onBack()
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -115,13 +122,7 @@ fun DeckDetailScreen(
         DeleteDeckDialog(
             deckName = deck.name,
             cardCount = uiState.cards.size,
-            onConfirm = {
-                // Wait until the deck is deleted, then leave this screen
-                scope.launch {
-                    viewModel.deleteDeck()
-                    onBack()
-                }
-            },
+            onConfirm = viewModel::deleteDeck,
             onDismiss = viewModel::cancelDelete,
         )
     }

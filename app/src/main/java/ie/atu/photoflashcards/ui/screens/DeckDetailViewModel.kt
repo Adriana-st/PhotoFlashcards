@@ -70,6 +70,10 @@ class DeckDetailViewModel(
     private val _showDeleteDialog = MutableStateFlow(false)
     val showDeleteDialog: StateFlow<Boolean> = _showDeleteDialog.asStateFlow()
 
+    // true once the deck has been deleted: the screen then goes back to Home
+    private val _deckDeleted = MutableStateFlow(false)
+    val deckDeleted: StateFlow<Boolean> = _deckDeleted.asStateFlow()
+
     // Edit deck
 
     // Opens the dialog with the deck's current name and language filled in
@@ -114,12 +118,15 @@ class DeckDetailViewModel(
         _showDeleteDialog.value = false
     }
 
-    // suspend: the screen waits until the deck is really deleted, then goes back to Home.
+    // Deletes the deck, then deckDeleted tells the screen to go back to Home.
     // The deck's cards are deleted too (CASCADE rule in Card).
-    suspend fun deleteDeck() {
+    fun deleteDeck() {
         _showDeleteDialog.value = false
         val deck = uiState.value.deck ?: return
-        repository.deleteDeck(deck)
+        viewModelScope.launch {
+            repository.deleteDeck(deck)
+            _deckDeleted.value = true
+        }
     }
 
     companion object {

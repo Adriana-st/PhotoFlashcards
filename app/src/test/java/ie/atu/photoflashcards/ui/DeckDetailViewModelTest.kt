@@ -136,6 +136,7 @@ class DeckDetailViewModelTest {
         viewModel.deleteDeck()
 
         assertFalse(viewModel.showDeleteDialog.value)
+        assertTrue(viewModel.deckDeleted.value) // the screen will go back to Home
         assertNull(repository.getDeck(kitchen).first())
         assertTrue(repository.getCardsForDeck(kitchen).first().isEmpty())
     }
